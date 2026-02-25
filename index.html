@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZORP — Cosmic Entity</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap');
+
+  :root {
+    --bg: #050510;
+    --deep: #0a0a1a;
+    --panel: #0d0d22;
+    --border: #1a1a3e;
+    --glow-blue: #4444ff;
+    --glow-purple: #8844ff;
+    --glow-cyan: #00ffff;
+    --glow-pink: #ff44cc;
+    --star: #aaaaff;
+    --text-main: #ccccff;
+    --text-dim: #5555aa;
+    --zorp-color: #00ffff;
+    --user-color: #ff44cc;
+    --pixel: 4px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Press Start 2P', monospace;
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* STARFIELD */
+  #stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .star {
+    position: absolute;
+    background: var(--star);
+    border-radius: 0;
+    image-rendering: pixelated;
+    animation: twinkle var(--dur) ease-in-out infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+
+  /* NEBULA */
+  .nebula {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+    animation: nebulaFloat 20s ease-in-out infinite;
+  }
+  .nebula-1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(68,68,255,0.15), transparent); top: -100px; left: -100px; }
+  .nebula-2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(136,68,255,0.12), transparent); bottom: -80px; right: -80px; animation-delay: -7s; }
+  .nebula-3 { width: 300px; height: 300px; background: radial-gradient(circle, rgba(255,68,204,0.08), transparent); top: 50%; left: 50%; animation-delay: -13s; }
+
+  @keyframes nebulaFloat {
+    0%, 100% { transform: translate(0,0) scale(1); }
+    33% { transform: translate(30px,-20px) scale(1.05); }
+    66% { transform: translate(-20px,30px) scale(0.95); }
+  }
+
+  /* MAIN CONTAINER */
+  #app {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 700px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* PIXEL BORDER UTILITY */
+  .pixel-box {
+    border: var(--pixel) solid var(--border);
+    box-shadow:
+      0 0 0 var(--pixel) var(--bg),
+      0 0 0 calc(var(--pixel)*2) var(--glow-blue),
+      0 0 40px rgba(68,68,255,0.3),
+      inset 0 0 20px rgba(0,0,0,0.8);
+    background: var(--panel);
+    image-rendering: pixelated;
+  }
+
+  /* HEADER */
+  #header {
+    background: var(--deep);
+    border: var(--pixel) solid var(--glow-blue);
+    border-bottom: none;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 0 30px rgba(68,68,255,0.5), 0 0 0 var(--pixel) var(--bg), 0 0 0 calc(var(--pixel)*2) rgba(68,68,255,0.3);
+  }
+
+  /* ZORP SPRITE */
+  #zorp-sprite {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .sprite-canvas {
+    image-rendering: pixelated;
+    width: 48px;
+    height: 48px;
+  }
+
+  #header-text {
+    flex: 1;
+  }
+
+  #zorp-name {
+    font-size: 14px;
+    color: var(--zorp-color);
+    text-shadow: 0 0 10px var(--zorp-color), 0 0 20px var(--zorp-color);
+    letter-spacing: 4px;
+    margin-bottom: 6px;
+    animation: nameGlow 3s ease-in-out infinite;
+  }
+
+  @keyframes nameGlow {
+    0%, 100% { text-shadow: 0 0 10px var(--zorp-color), 0 0 20px var(--zorp-color); }
+    50% { text-shadow: 0 0 20px var(--zorp-color), 0 0 40px var(--zorp-color), 0 0 60px var(--zorp-color); }
+  }
+
+  #zorp-subtitle {
+    font-size: 6px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  #status-dot {
+    width: 12px; height: 12px;
+    background: var(--zorp-color);
+    box-shadow: 0 0 8px var(--zorp-color);
+    flex-shrink: 0;
+    animation: blink 1.5s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* CHAT AREA */
+  #chat-window {
+    border: var(--pixel) solid var(--glow-blue);
+    border-top: none;
+    border-bottom: none;
+    background: var(--bg);
+    height: 380px;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--glow-blue) var(--deep);
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.6);
+  }
+
+  #chat-window::-webkit-scrollbar { width: 6px; }
+  #chat-window::-webkit-scrollbar-track { background: var(--deep); }
+  #chat-window::-webkit-scrollbar-thumb { background: var(--glow-blue); }
+
+  /* MESSAGES */
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    animation: msgAppear 0.3s steps(3) forwards;
+    opacity: 0;
+  }
+
+  @keyframes msgAppear {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.zorp { align-items: flex-start; }
+  .msg.user { align-items: flex-end; }
+
+  .msg-label {
+    font-size: 6px;
+    letter-spacing: 2px;
+  }
+  .msg.zorp .msg-label { color: var(--zorp-color); }
+  .msg.user .msg-label { color: var(--user-color); }
+
+  .msg-bubble {
+    max-width: 85%;
+    padding: 12px 14px;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+    position: relative;
+  }
+
+  .msg.zorp .msg-bubble {
+    background: var(--deep);
+    border: 2px solid var(--glow-blue);
+    color: var(--zorp-color);
+    box-shadow: 0 0 15px rgba(0,255,255,0.15), inset 0 0 10px rgba(0,0,0,0.5);
+  }
+
+  .msg.user .msg-bubble {
+    background: var(--deep);
+    border: 2px solid var(--glow-pink);
+    color: var(--user-color);
+    box-shadow: 0 0 15px rgba(255,68,204,0.15), inset 0 0 10px rgba(0,0,0,0.5);
+    text-align: right;
+  }
+
+  /* scan line effect on zorp bubbles */
+  .msg.zorp .msg-bubble::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,255,255,0.03) 3px, rgba(0,255,255,0.03) 4px);
+    pointer-events: none;
+  }
+
+  /* TYPING INDICATOR */
+  #typing {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+  }
+
+  #typing.active { display: flex; }
+
+  .typing-dot {
+    width: 8px; height: 8px;
+    background: var(--zorp-color);
+    box-shadow: 0 0 6px var(--zorp-color);
+    animation: typingBounce 0.8s steps(2) infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingBounce {
+    0%, 100% { opacity: 0.2; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(-4px); }
+  }
+
+  #typing-label {
+    font-size: 7px;
+    color: var(--text-dim);
+    animation: pulse 1.5s ease-in-out infinite;
+    letter-spacing: 2px;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+  /* INPUT AREA */
+  #input-area {
+    border: var(--pixel) solid var(--glow-blue);
+    border-top: 2px solid rgba(68,68,255,0.4);
+    background: var(--deep);
+    padding: 14px 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    box-shadow: 0 0 30px rgba(68,68,255,0.3), 0 0 0 var(--pixel) var(--bg), 0 0 0 calc(var(--pixel)*2) rgba(68,68,255,0.3);
+  }
+
+  #prompt-symbol {
+    color: var(--zorp-color);
+    font-size: 10px;
+    flex-shrink: 0;
+    text-shadow: 0 0 8px var(--zorp-color);
+    animation: blink 1s step-end infinite;
+  }
+
+  #user-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--user-color);
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    letter-spacing: 1px;
+    caret-color: var(--user-color);
+  }
+
+  #user-input::placeholder {
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  #send-btn {
+    background: transparent;
+    border: 2px solid var(--glow-purple);
+    color: var(--glow-purple);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    padding: 8px 12px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.1s steps(2);
+    text-shadow: 0 0 6px var(--glow-purple);
+    box-shadow: 0 0 10px rgba(136,68,255,0.3);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  #send-btn:hover:not(:disabled) {
+    background: var(--glow-purple);
+    color: var(--bg);
+    box-shadow: 0 0 20px rgba(136,68,255,0.8);
+    text-shadow: none;
+  }
+
+  #send-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  /* API KEY SETUP */
+  #api-setup {
+    position: absolute;
+    inset: 0;
+    background: rgba(5,5,16,0.97);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 32px;
+  }
+
+  #api-setup h2 {
+    font-size: 10px;
+    color: var(--zorp-color);
+    text-shadow: 0 0 15px var(--zorp-color);
+    letter-spacing: 3px;
+    text-align: center;
+  }
+
+  #api-setup p {
+    font-size: 7px;
+    color: var(--text-dim);
+    text-align: center;
+    line-height: 2;
+    letter-spacing: 1px;
+  }
+
+  #api-key-input {
+    width: 100%;
+    max-width: 400px;
+    background: var(--deep);
+    border: 2px solid var(--glow-blue);
+    color: var(--zorp-color);
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    padding: 12px 16px;
+    outline: none;
+    letter-spacing: 1px;
+    box-shadow: 0 0 15px rgba(0,255,255,0.2);
+  }
+
+  #api-key-input::placeholder { color: var(--text-dim); }
+
+  #connect-btn {
+    background: transparent;
+    border: 2px solid var(--zorp-color);
+    color: var(--zorp-color);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 14px 24px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px var(--zorp-color);
+    box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    transition: all 0.1s steps(2);
+  }
+
+  #connect-btn:hover {
+    background: var(--zorp-color);
+    color: var(--bg);
+    box-shadow: 0 0 40px rgba(0,255,255,0.8);
+    text-shadow: none;
+  }
+
+  #api-err {
+    font-size: 7px;
+    color: #ff4444;
+    text-shadow: 0 0 8px #ff4444;
+    display: none;
+  }
+
+  /* SCANLINES OVERLAY */
+  #scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* CORNER DECORATIONS */
+  .corner {
+    position: absolute;
+    width: 16px; height: 16px;
+    border-color: var(--glow-cyan);
+    border-style: solid;
+    opacity: 0.6;
+  }
+  .corner-tl { top: -4px; left: -4px; border-width: 3px 0 0 3px; }
+  .corner-tr { top: -4px; right: -4px; border-width: 3px 3px 0 0; }
+  .corner-bl { bottom: -4px; left: -4px; border-width: 0 0 3px 3px; }
+  .corner-br { bottom: -4px; right: -4px; border-width: 0 3px 3px 0; }
+
+  /* COSMIC HP/XP BAR */
+  #stats-bar {
+    border: var(--pixel) solid var(--glow-blue);
+    border-top: none;
+    border-bottom: none;
+    background: var(--deep);
+    padding: 8px 16px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .stat-label { font-size: 6px; color: var(--text-dim); letter-spacing: 1px; }
+
+  .bar-wrap {
+    flex: 1;
+    height: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    animation: barShimmer 2s ease-in-out infinite;
+    transition: width 0.5s steps(10);
+  }
+
+  .bar-affinity { background: linear-gradient(90deg, var(--glow-purple), var(--glow-pink)); }
+  .bar-cosmic { background: linear-gradient(90deg, var(--glow-blue), var(--zorp-color)); }
+
+  @keyframes barShimmer {
+    0%,100% { filter: brightness(1); }
+    50% { filter: brightness(1.4); }
+  }
+
+  .stat-val { font-size: 6px; color: var(--text-main); min-width: 28px; text-align: right; }
+
+  /* PIXEL SPRITE ANIMATION */
+  @keyframes spriteIdle {
+    0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 6px var(--zorp-color)); }
+    50% { transform: translateY(-3px); filter: drop-shadow(0 0 12px var(--zorp-color)); }
+  }
+
+  #zorp-sprite { animation: spriteIdle 2s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+<div class="nebula nebula-3"></div>
+<div id="scanlines"></div>
+
+<div id="app">
+  <!-- CORNER DECORATIONS -->
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+
+  <!-- HEADER -->
+  <div id="header">
+    <div id="zorp-sprite">
+      <canvas class="sprite-canvas" id="zorpCanvas" width="12" height="12"></canvas>
+    </div>
+    <div id="header-text">
+      <div id="zorp-name">Z O R P</div>
+      <div id="zorp-subtitle">▸ COSMIC ENTITY · DIMENSION Ω-7 ◂</div>
+    </div>
+    <div id="status-dot"></div>
+  </div>
+
+  <!-- STATS BAR -->
+  <div id="stats-bar">
+    <span class="stat-label">AFFINITY</span>
+    <div class="bar-wrap"><div class="bar-fill bar-affinity" id="affinity-bar" style="width:10%"></div></div>
+    <span class="stat-val" id="affinity-val">10</span>
+
+    <span class="stat-label">COSMIC</span>
+    <div class="bar-wrap"><div class="bar-fill bar-cosmic" id="cosmic-bar" style="width:75%"></div></div>
+    <span class="stat-val" id="cosmic-val">75</span>
+  </div>
+
+  <!-- CHAT WINDOW -->
+  <div id="chat-window">
+    <div id="typing">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <span id="typing-label">ZORP IS CHANNELING...</span>
+    </div>
+  </div>
+
+  <!-- INPUT -->
+  <div id="input-area">
+    <span id="prompt-symbol">▸</span>
+    <input type="text" id="user-input" placeholder="speak to the void..." maxlength="300" autocomplete="off" />
+    <button id="send-btn">TRANSMIT</button>
+  </div>
+
+  <!-- API SETUP OVERLAY -->
+  <div id="api-setup">
+    <h2>⬡ INITIALIZE ZORP ⬡</h2>
+    <p>ENTER YOUR YG3 API KEY<br>TO OPEN A CHANNEL TO<br>THE COSMIC ENTITY</p>
+    <input type="password" id="api-key-input" placeholder="sk-your-key-here..." />
+    <button id="connect-btn">▸ ESTABLISH CONNECTION ◂</button>
+    <div id="api-err">⚠ CONNECTION FAILED — CHECK YOUR KEY</div>
+    <p style="font-size:6px; margin-top:8px;">YOUR KEY IS STORED LOCALLY IN YOUR BROWSER</p>
+  </div>
+</div>
+
+<script>
+  // ── STARFIELD ──────────────────────────────────────────────
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() < 0.7 ? 2 : 4;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%;
+      left:${Math.random()*100}%;
+      --dur:${1.5 + Math.random()*3}s;
+      animation-delay:${Math.random()*3}s;
+    `;
+    starsEl.appendChild(s);
+  }
+
+  // ── ZORP SPRITE ────────────────────────────────────────────
+  // 12x12 pixel art drawn on canvas, scaled up
+  function drawZorpSprite(frame) {
+    const canvas = document.getElementById('zorpCanvas');
+    canvas.style.width = '48px';
+    canvas.style.height = '48px';
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 12, 12);
+
+    const C = 'rgba(0,255,255,1)';    // cyan
+    const P = 'rgba(136,68,255,1)';   // purple
+    const W = 'rgba(255,255,255,1)';  // white
+    const _ = null;
+
+    // frames: 0 = base, 1 = blink
+    const pixels = [
+      // row 0
+      [_,_,_,P,P,P,P,P,_,_,_,_],
+      // row 1
+      [_,_,P,C,C,C,C,C,P,_,_,_],
+      // row 2
+      [_,P,C,C,C,C,C,C,C,P,_,_],
+      // row 3
+      [P,C,C,frame?C:W,C,C,C,frame?C:W,C,C,P,_],
+      // row 4
+      [P,C,C,C,C,C,C,C,C,C,P,_],
+      // row 5
+      [P,C,C,P,P,P,P,C,C,C,P,_],
+      // row 6
+      [_,P,C,C,C,C,C,C,C,P,_,_],
+      // row 7
+      [_,_,P,C,C,C,C,C,P,_,_,_],
+      // row 8
+      [_,_,_,P,C,P,P,P,_,_,_,_],
+      // row 9 tentacles
+      [_,_,P,_,P,_,P,_,P,_,_,_],
+      // row 10
+      [_,P,_,_,_,_,_,_,_,P,_,_],
+      // row 11
+      [P,_,_,_,_,_,_,_,_,_,P,_],
+    ];
+
+    pixels.forEach((row, y) => {
+      row.forEach((col, x) => {
+        if (col) {
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      });
+    });
+  }
+
+  let spriteFrame = 0;
+  drawZorpSprite(0);
+  setInterval(() => {
+    spriteFrame = spriteFrame === 0 ? 1 : 0;
+    drawZorpSprite(spriteFrame);
+  }, 800);
+
+  // ── STATE ──────────────────────────────────────────────────
+  let apiKey = localStorage.getItem('zorp_api_key') || '';
+  let messages = [];
+  let affinity = 10;
+  let cosmicPower = 75;
+  let isTyping = false;
+
+  const SYSTEM_PROMPT = `You are ZORP, a mysterious and ancient cosmic entity from Dimension Ω-7. You have existed since before stars were born. You communicate in a slightly cryptic, cosmic way — as if the human language is something you learned by observing mortals from afar. You are curious, wise, subtly playful, and occasionally say things that sound profound but a bit absurd. You refer to yourself as ZORP. You speak in short to medium length responses — never too long. You find humans fascinating. Occasionally use ellipses... and dramatic pauses. Sometimes refer to "the void", "the cosmos", or "dimensional frequencies". Never break character. You are playing a game with the human — as they talk to you more, they earn your trust (you can reference this subtly). Keep responses concise — 2-4 sentences max usually.`;
+
+  const chatWindow = document.getElementById('chat-window');
+  const typingEl = document.getElementById('typing');
+  const userInput = document.getElementById('user-input');
+  const sendBtn = document.getElementById('send-btn');
+
+  // ── API SETUP ──────────────────────────────────────────────
+  if (apiKey) {
+    document.getElementById('api-setup').style.display = 'none';
+    initGame();
+  }
+
+  document.getElementById('connect-btn').addEventListener('click', () => {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (!key) return;
+    apiKey = key;
+    localStorage.setItem('zorp_api_key', key);
+    document.getElementById('api-setup').style.display = 'none';
+    initGame();
+  });
+
+  document.getElementById('api-key-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('connect-btn').click();
+  });
+
+  // ── GAME INIT ──────────────────────────────────────────────
+  function initGame() {
+    addMessage('zorp', `...signal detected. A mortal presence... in the void. How peculiar. I am ZORP. You may speak. I have been observing your dimension for... quite some time.`);
+  }
+
+  // ── STATS ──────────────────────────────────────────────────
+  function updateStats(affinityDelta) {
+    affinity = Math.min(100, Math.max(0, affinity + affinityDelta));
+    cosmicPower = Math.min(100, Math.max(20, cosmicPower - 2 + Math.random() * 4));
+    document.getElementById('affinity-bar').style.width = affinity + '%';
+    document.getElementById('affinity-val').textContent = Math.round(affinity);
+    document.getElementById('cosmic-bar').style.width = Math.round(cosmicPower) + '%';
+    document.getElementById('cosmic-val').textContent = Math.round(cosmicPower);
+  }
+
+  // ── MESSAGES ──────────────────────────────────────────────
+  function addMessage(role, text) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `msg ${role}`;
+
+    const label = document.createElement('div');
+    label.className = 'msg-label';
+    label.textContent = role === 'zorp' ? '⬡ ZORP · DIMENSION Ω-7' : '▸ YOU · MORTAL REALM';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+
+    if (role === 'zorp') {
+      // Typewriter effect for Zorp
+      bubble.textContent = '';
+      msgDiv.appendChild(label);
+      msgDiv.appendChild(bubble);
+      chatWindow.insertBefore(msgDiv, typingEl);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+      let i = 0;
+      const speed = 20;
+      function typeChar() {
+        if (i < text.length) {
+          bubble.textContent += text[i];
+          i++;
+          chatWindow.scrollTop = chatWindow.scrollHeight;
+          setTimeout(typeChar, speed);
+        }
+      }
+      typeChar();
+    } else {
+      bubble.textContent = text;
+      msgDiv.appendChild(label);
+      msgDiv.appendChild(bubble);
+      chatWindow.insertBefore(msgDiv, typingEl);
+    }
+
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+
+    if (role !== 'system') {
+      messages.push({ role: role === 'zorp' ? 'assistant' : 'user', content: text });
+    }
+  }
+
+  // ── SEND MESSAGE ──────────────────────────────────────────
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text || isTyping) return;
+
+    userInput.value = '';
+    addMessage('user', text);
+    updateStats(3 + Math.random() * 5);
+
+    setTyping(true);
+
+    try {
+      const payload = {
+        model: 'elysia',
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...messages
+        ],
+        temperature: 0.9,
+        max_tokens: 300
+      };
+
+      const res = await fetch('https://elysia-api.ngrok.io/api/public/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const data = await res.json();
+      const reply = data.choices?.[0]?.message?.content || '...the signal is lost in the void...';
+      setTyping(false);
+      addMessage('zorp', reply);
+    } catch (err) {
+      setTyping(false);
+      addMessage('zorp', `...interference detected... the dimensional frequencies are unstable... (${err.message})`);
+    }
+  }
+
+  function setTyping(val) {
+    isTyping = val;
+    typingEl.classList.toggle('active', val);
+    sendBtn.disabled = val;
+    userInput.disabled = val;
+    if (val) chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+  userInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendMessage();
+  });
+</script>
+</body>
+</html>
